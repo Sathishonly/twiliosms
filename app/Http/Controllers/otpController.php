@@ -20,7 +20,6 @@ class otpController extends Controller
         if ($validation->fails()) {
             return response()->json(['error' => $validation->errors(), 'status_code' => 400], 400);
         } else {
-
             $phoneNumber = $request->input('phonenumber');
 
             $otp = mt_rand(10000, 99999);
@@ -39,18 +38,20 @@ class otpController extends Controller
                     ]
                 );
 
-                $otpEntry = otp::Create(
-                    ['phonenumber' => $phoneNumber],
-                    ['otp' => $otp]
-                );
-
+                $otpEntry = otp::create([
+                    'phonenumber' => $phoneNumber,
+                    'otp' => $otp,
+                ]);
+              
                 return response()->json([
+                    'status_code' => 200,
                     'message' => 'OTP sent successfully',
                     'data' => $otpEntry,
                     'message_sid' => $message->sid,
                 ]);
             } catch (\Exception $e) {
                 return response()->json([
+                    'status_code' => 500,
                     'error' => 'Failed to send OTP',
                     'error_message' => $e->getMessage(),
                 ], 500);
@@ -78,20 +79,23 @@ class otpController extends Controller
             if ($otp === strval($phonenumdetails->otp)) {
                 $createdexpiryTime = Carbon::parse($phonenumdetails->created_at)->addMinutes(5);
                 
-              
                 if (Carbon::now()->greaterThan($createdexpiryTime)) {
+                    $phonenumdetails->delete();
                     return response()->json([
+                        'status_code' => 400,
                         'error' => 'OTP has expired',
-                    ], 422);
+                    ], 400);
                 } else {
                     return response()->json([
+                        'status_code' => 200,
                         'message' => 'OTP verified successfully',
                     ]);
                 }
             } else {
                 return response()->json([
+                    'status_code' => 400,
                     'error' => 'Invalid OTP',
-                ], 422);
+                ], 400);
             }
         }
     }
